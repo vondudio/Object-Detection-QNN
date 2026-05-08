@@ -50,6 +50,15 @@ This project performs the following pipeline to unlock NPU performance:
     *   **CPU**: ~2 FPS (Slow)
     *   **NPU**: ~50-65 FPS (Real-time)
 
+## 🔁 Optional: Recreate the Quantized Model
+
+The included `yolov8s_qdq.onnx` model is ready to run, so the default demo does not install PyTorch or Ultralytics. If you want to regenerate the quantized model from a YOLO `.pt` file or ONNX export, install the optional export/quantization dependencies first:
+
+```powershell
+pip install -r requirements-quantize.txt
+python quantize_yolov8.py --model yolov8s.pt --data_dir datasets\coco128\images\train2017
+```
+
 ## 📂 Project Structure
 
 | File | Description |
@@ -64,9 +73,9 @@ This project performs the following pipeline to unlock NPU performance:
 ## 🐛 Troubleshooting
 
 **"QNN execution provider not found"**
-- Ensure `onnxruntime-qnn` is the **only** installed ORT package.
-- `pip uninstall onnxruntime onnxruntime-gpu`
-- `pip install --force-reinstall onnxruntime-qnn`
+- Ensure `onnxruntime-qnn` is installed and avoid conflicting packages such as `onnxruntime-gpu`.
+- `pip uninstall onnxruntime-gpu`
+- `pip install --force-reinstall -r requirements.txt`
 
 **Low FPS (~2-3 FPS)**
 - This means the NPU failed to initialize and it fell back to CPU. Check the console output for warnings.
@@ -74,5 +83,3 @@ This project performs the following pipeline to unlock NPU performance:
 
 
 https://github.com/user-attachments/assets/b14b2a68-00e0-45aa-a753-e13b5d37b89f
-
-

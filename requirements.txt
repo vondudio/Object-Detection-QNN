@@ -1,4 +1,6 @@
-ultralytics>=8.3.0
+# Runtime demo dependencies. Optional export/quantization dependencies live in
+# requirements-quantize.txt because Ultralytics pulls in PyTorch, which is not
+# needed to run the included ONNX model.
 onnxruntime-qnn>=1.23.0
 numpy>=1.26.0
-opencv-python-headless>=4.5.0
+pillow>=10.0.0

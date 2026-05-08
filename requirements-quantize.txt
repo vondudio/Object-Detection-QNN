@@ -1,0 +1,5 @@
+# Optional dependencies for regenerating yolov8s_qdq.onnx from a YOLO/PyTorch
+# model. The default demo does not need these packages.
+-r requirements.txt
+onnx>=1.16.0
+ultralytics>=8.3.0

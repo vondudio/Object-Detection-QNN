@@ -2,10 +2,11 @@ import time
 import argparse
 import numpy as np
 import onnxruntime as ort
-import cv2
 from pathlib import Path
-import shutil
 import sys
+from PIL import Image
+
+from qnn_provider import create_qnn_session_options
 
 # ASCII Art for flair
 def print_banner():
@@ -18,11 +19,9 @@ def print_banner():
     """)
 
 def preprocess(image_path, input_shape):
-    img = cv2.imread(str(image_path))
-    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     h, w = input_shape[2], input_shape[3]
-    img = cv2.resize(img, (w, h))
-    img = img.astype(np.float32) / 255.0
+    with Image.open(image_path) as image:
+        img = np.asarray(image.convert('RGB').resize((w, h)), dtype=np.float32) / 255.0
     img = img.transpose(2, 0, 1)
     img = np.expand_dims(img, axis=0)
     return img
@@ -34,9 +33,8 @@ def run_npu_inference(model_path, data_dir, duration=20):
     
     # Initialize Session
     try:
-        # QNN Options
-        qnn_options = {'backend_path': 'QnnHtp.dll'}
-        session = ort.InferenceSession(model_path, providers=[('QNNExecutionProvider', qnn_options), 'CPUExecutionProvider'])
+        qnn_session_options = create_qnn_session_options()
+        session = ort.InferenceSession(model_path, sess_options=qnn_session_options)
         
         providers = session.get_providers()
         print(f"[INFO] Active Providers: {providers}")

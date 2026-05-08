@@ -1,9 +1,8 @@
 import argparse
 from pathlib import Path
 import numpy as np
-import cv2
 import onnx
-from ultralytics import YOLO
+from PIL import Image
 from onnxruntime.quantization import (
     quantize_static,
     QuantFormat,
@@ -33,20 +32,22 @@ class YoloDataReader(CalibrationDataReader):
             return None
 
     def preprocess(self, image_path):
-        # Resize and normalize image for YOLOv8
-        # YOLOv8 expects RGB, 0-1 float32, usually (1, 3, 640, 640)
-        img = cv2.imread(str(image_path))
-        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        
         h, w = self.input_shape[2], self.input_shape[3]
-        img = cv2.resize(img, (w, h))
-        
-        img = img.astype(np.float32) / 255.0
+        with Image.open(image_path) as image:
+            img = np.asarray(image.convert('RGB').resize((w, h)), dtype=np.float32) / 255.0
         img = img.transpose(2, 0, 1) # HWC to CHW
         img = np.expand_dims(img, axis=0) # Add batch dim
         return img
 
 def export_to_onnx(model_name='yolov8s.pt'):
+    try:
+        from ultralytics import YOLO
+    except ImportError as exc:
+        raise ImportError(
+            "Exporting YOLO .pt models requires optional dependencies. "
+            "Install them with: pip install -r requirements-quantize.txt"
+        ) from exc
+
     print(f"Load {model_name}...")
     model = YOLO(model_name)
     print("Exporting to ONNX...")

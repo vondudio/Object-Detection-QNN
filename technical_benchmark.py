@@ -2,39 +2,31 @@ import time
 import argparse
 import numpy as np
 import onnxruntime as ort
-import cv2
 from pathlib import Path
+from PIL import Image
+
+from qnn_provider import create_qnn_session_options
 
 def preprocess(image_path, input_shape):
-    img = cv2.imread(str(image_path))
-    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     h, w = input_shape[2], input_shape[3]
-    img = cv2.resize(img, (w, h))
-    img = img.astype(np.float32) / 255.0
+    with Image.open(image_path) as image:
+        img = np.asarray(image.convert('RGB').resize((w, h)), dtype=np.float32) / 255.0
     img = img.transpose(2, 0, 1)
     img = np.expand_dims(img, axis=0)
     return img
 
 def benchmark(model_path, data_dir, backend='cpu', num_images=100):
     print(f"Benchmarking {model_path} on {backend}...")
-    
-    # Provider options
-    providers = []
-    if backend == 'qnn':
-        # QNN EP specific options
-        # We need to specify the backend path if it's not in default finding logic
-        # For Windows ARM surface, we target HTP.
-        qnn_options = {
-            'backend_path': 'QnnHtp.dll', 
-            # 'profiling_level': 'basic',
-            # 'rpc_control_latency': 0 
-        }
-        providers = [('QNNExecutionProvider', qnn_options), 'CPUExecutionProvider']
-    else:
-        providers = ['CPUExecutionProvider']
 
     try:
-        session = ort.InferenceSession(model_path, providers=providers)
+        providers = None
+        session_options = None
+        if backend == 'qnn':
+            session_options = create_qnn_session_options()
+        else:
+            providers = ['CPUExecutionProvider']
+
+        session = ort.InferenceSession(model_path, sess_options=session_options, providers=providers)
     except Exception as e:
         print(f"Failed to create session with {backend}: {e}")
         return
