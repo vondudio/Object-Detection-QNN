@@ -1,40 +1,24 @@
 import time
 import argparse
 import numpy as np
-import onnxruntime as ort
 from pathlib import Path
-from PIL import Image
 
-from qnn_provider import create_qnn_session_options
+from yolo_runtime import create_onnx_session, get_model_input, preprocess_image_for_model
 
 def preprocess(image_path, input_shape):
-    h, w = input_shape[2], input_shape[3]
-    with Image.open(image_path) as image:
-        img = np.asarray(image.convert('RGB').resize((w, h)), dtype=np.float32) / 255.0
-    img = img.transpose(2, 0, 1)
-    img = np.expand_dims(img, axis=0)
-    return img
+    data, _ = preprocess_image_for_model(image_path, input_shape, letterbox=False)
+    return data
 
 def benchmark(model_path, data_dir, backend='cpu', num_images=100):
     print(f"Benchmarking {model_path} on {backend}...")
 
     try:
-        providers = None
-        session_options = None
-        if backend == 'qnn':
-            session_options = create_qnn_session_options()
-        else:
-            providers = ['CPUExecutionProvider']
-
-        session = ort.InferenceSession(model_path, sess_options=session_options, providers=providers)
+        session = create_onnx_session(model_path, backend=backend)
     except Exception as e:
         print(f"Failed to create session with {backend}: {e}")
         return
 
-    input_name = session.get_inputs()[0].name
-    input_shape = session.get_inputs()[0].shape
-    # Handle dynamic batch if present, usually [1, 3, 640, 640]
-    if isinstance(input_shape[0], str): input_shape[0] = 1
+    input_name, input_shape = get_model_input(session)
 
     image_paths = list(Path(data_dir).glob('*.jpg'))[:num_images]
     if not image_paths:

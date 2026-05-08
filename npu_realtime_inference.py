@@ -1,12 +1,10 @@
 import time
 import argparse
 import numpy as np
-import onnxruntime as ort
 from pathlib import Path
 import sys
-from PIL import Image
 
-from qnn_provider import create_qnn_session_options
+from yolo_runtime import create_onnx_session, get_model_input, preprocess_image_for_model
 
 # ASCII Art for flair
 def print_banner():
@@ -19,12 +17,8 @@ def print_banner():
     """)
 
 def preprocess(image_path, input_shape):
-    h, w = input_shape[2], input_shape[3]
-    with Image.open(image_path) as image:
-        img = np.asarray(image.convert('RGB').resize((w, h)), dtype=np.float32) / 255.0
-    img = img.transpose(2, 0, 1)
-    img = np.expand_dims(img, axis=0)
-    return img
+    data, _ = preprocess_image_for_model(image_path, input_shape, letterbox=False)
+    return data
 
 def run_npu_inference(model_path, data_dir, duration=20):
     print_banner()
@@ -33,8 +27,7 @@ def run_npu_inference(model_path, data_dir, duration=20):
     
     # Initialize Session
     try:
-        qnn_session_options = create_qnn_session_options()
-        session = ort.InferenceSession(model_path, sess_options=qnn_session_options)
+        session = create_onnx_session(model_path, backend='qnn')
         
         providers = session.get_providers()
         print(f"[INFO] Active Providers: {providers}")
@@ -48,9 +41,7 @@ def run_npu_inference(model_path, data_dir, duration=20):
         return
 
     # Data Setup
-    input_name = session.get_inputs()[0].name
-    input_shape = session.get_inputs()[0].shape
-    if isinstance(input_shape[0], str): input_shape[0] = 1
+    input_name, input_shape = get_model_input(session)
     
     image_paths = list(Path(data_dir).glob('*.jpg'))
     if len(image_paths) == 0:

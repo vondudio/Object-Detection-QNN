@@ -1,0 +1,4 @@
+# Optional camera demo dependency. Keep this out of requirements.txt so the
+# default NPU/image demo stays lightweight on Windows ARM64.
+-r requirements.txt
+av>=12.0.0
