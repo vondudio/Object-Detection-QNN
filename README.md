@@ -348,6 +348,10 @@ python quantize_yolov8.py --model yolov8s.pt --data_dir datasets\coco128\images\
 - This means the NPU failed to initialize and it fell back to CPU. Check the console output for warnings.
 - Ensure the installed `onnxruntime-qnn` package contains `QnnHtp.dll`; the scripts load it from the package automatically.
 
+**`Some nodes were not assigned to the preferred execution providers`**
+- This ONNX Runtime warning is expected when using QNN with CPU fallback. ORT may intentionally keep shape or bookkeeping nodes on CPU for performance or compatibility.
+- It is not an NPU failure if the script prints `Active Providers: ['QNNExecutionProvider', 'CPUExecutionProvider']` and performance is in the expected NPU range.
+
 **No detections are shown**
 - Use the default detection model, `yolov8s.onnx`, or lower the threshold with `--conf 0.10`.
 - The performance model, `yolov8s_qdq.onnx`, is optimized for the FPS loop and may not produce usable class-score output for post-processing.

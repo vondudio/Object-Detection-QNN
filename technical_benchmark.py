@@ -17,6 +17,10 @@ def benchmark(model_path, data_dir, backend='cpu', num_images=100):
     except Exception as e:
         print(f"Failed to create session with {backend}: {e}")
         return
+    active_providers = session.get_providers()
+    print(f"Active Providers: {active_providers}")
+    if backend == 'qnn':
+        print("Note: ONNX Runtime may assign shape/bookkeeping nodes to CPU; this is expected when QNNExecutionProvider is active.")
 
     input_name, input_shape = get_model_input(session)
 
