@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 from yolo_postprocess import draw_detections, load_class_names, postprocess_yolov8
 from yolo_runtime import create_onnx_session, get_model_input, preprocess_image_for_model
@@ -130,7 +130,9 @@ def detect_camera(
                 if max_frames is not None and processed_frames >= max_frames:
                     break
 
-                image = frame.to_image().convert('RGB')
+                image = frame_to_display_image(frame)
+                if processed_frames == 0:
+                    print(_format_frame_geometry(frame, image))
                 tensor, meta = preprocess_image_for_model(image, input_shape, letterbox=True)
                 outputs = session.run(output_names, {input_name: tensor})
                 detections = postprocess_yolov8(
@@ -177,6 +179,39 @@ def _draw_status(image, fps_value, detection_count):
     text_box = draw.textbbox((8, 8), text, font=font)
     draw.rectangle((6, 6, text_box[2] + 8, text_box[3] + 8), fill=(0, 0, 0))
     draw.text((8, 8), text, fill=(255, 255, 255), font=font)
+
+
+def frame_to_display_image(frame):
+    image = frame.to_image().convert('RGB')
+    display_size = _display_size_for_frame(frame, image.size)
+    if display_size == image.size:
+        return image
+    return image.resize(display_size, Image.Resampling.BILINEAR)
+
+
+def _display_size_for_frame(frame, image_size):
+    width, height = image_size
+    sar = getattr(frame, 'sample_aspect_ratio', None)
+    numerator = getattr(sar, 'numerator', None)
+    denominator = getattr(sar, 'denominator', None)
+    if not numerator or not denominator or numerator == denominator:
+        return image_size
+
+    display_width = max(1, int(round(width * numerator / denominator)))
+    return display_width, height
+
+
+def _format_frame_geometry(frame, image):
+    frame_width = getattr(frame, 'width', image.width)
+    frame_height = getattr(frame, 'height', image.height)
+    sar = getattr(frame, 'sample_aspect_ratio', None)
+    sar_text = f", sample aspect ratio {sar}" if sar else ""
+    if (frame_width, frame_height) == image.size:
+        return f"[INFO] Camera frame size: {image.width}x{image.height}{sar_text}"
+    return (
+        f"[INFO] Camera frame size: {frame_width}x{frame_height}{sar_text}; "
+        f"saving/displaying as {image.width}x{image.height}"
+    )
 
 
 def main():

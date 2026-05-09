@@ -179,7 +179,7 @@ python detect_images.py --source datasets\coco128\images\train2017 --output outp
 
 ### `detect_camera.py`
 
-Runs real object detection on frames from a Windows DirectShow camera. Requires the optional camera dependencies:
+Runs real object detection on frames from a Windows DirectShow camera. Saved frames are normalized to the camera frame's square-pixel display aspect ratio before detection boxes are drawn. Requires the optional camera dependencies:
 
 ```powershell
 pip install -r requirements-camera.txt
@@ -364,6 +364,10 @@ python quantize_yolov8.py --model yolov8s.pt --data_dir datasets\coco128\images\
 - Run `python detect_camera.py --list-devices` and pass the exact DirectShow camera name with `--camera`.
 - If the camera opens but does not stream, try an explicit mode such as `--width 640 --height 480 --fps 30 --pixel-format nv12`.
 - Check Windows camera privacy permissions if the device is listed but cannot be opened.
+
+**Camera output looks stretched**
+- `detect_camera.py` corrects non-square camera pixel aspect ratios before saving annotated frames. The script prints the source frame size and saved/display size for the first frame.
+- If the camera still chooses an unexpected shape, request an explicit mode such as `--width 1280 --height 720 --fps 30` or `--width 640 --height 480 --fps 30`.
 
 **`ultralytics` install fails**
 - `ultralytics` is not required for the default demo. Use `pip install -r requirements.txt` to run the included ONNX model.
