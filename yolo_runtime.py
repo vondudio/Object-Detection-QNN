@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-from PIL import Image
+from PIL import Image, ImageOps
 
 from qnn_provider import create_qnn_session_options
 
@@ -42,12 +42,16 @@ def get_model_input(session):
     return model_input.name, input_shape
 
 
-def preprocess_image_for_model(image_or_path, input_shape, letterbox=False):
+def load_image_rgb(image_or_path):
     if isinstance(image_or_path, Image.Image):
-        image = image_or_path.convert('RGB')
-    else:
-        with Image.open(image_or_path) as source_image:
-            image = source_image.convert('RGB')
+        return ImageOps.exif_transpose(image_or_path).convert('RGB')
+
+    with Image.open(image_or_path) as source_image:
+        return ImageOps.exif_transpose(source_image).convert('RGB')
+
+
+def preprocess_image_for_model(image_or_path, input_shape, letterbox=False):
+    image = load_image_rgb(image_or_path)
 
     input_h, input_w = int(input_shape[2]), int(input_shape[3])
     original_w, original_h = image.size

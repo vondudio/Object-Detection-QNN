@@ -1,10 +1,8 @@
 import argparse
 from pathlib import Path
 
-from PIL import Image
-
 from yolo_postprocess import draw_detections, format_detection, load_class_names, postprocess_yolov8
-from yolo_runtime import create_onnx_session, find_image_paths, get_model_input, preprocess_image_for_model
+from yolo_runtime import create_onnx_session, find_image_paths, get_model_input, load_image_rgb, preprocess_image_for_model
 
 
 def detect_images(
@@ -37,8 +35,7 @@ def detect_images(
     print(f"[INFO] Saving annotated images to: {output_path.resolve()}")
 
     for image_path in image_paths:
-        with Image.open(image_path) as image:
-            original = image.convert('RGB')
+        original = load_image_rgb(image_path)
 
         tensor, meta = preprocess_image_for_model(original, input_shape, letterbox=True)
         outputs = session.run(output_names, {input_name: tensor})

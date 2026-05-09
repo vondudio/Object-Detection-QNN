@@ -152,7 +152,7 @@ python technical_benchmark.py --model yolov8s_qdq.onnx --data_dir datasets\coco1
 
 ### `detect_images.py`
 
-Runs real object detection on one image or a directory and saves annotated images.
+Runs real object detection on one image or a directory and saves annotated images. EXIF orientation is applied before annotation so saved outputs match the source image's visible orientation.
 
 ```powershell
 python detect_images.py [--model MODEL] [--source SOURCE] [--output OUTPUT] [--backend {qnn,cpu}] [--conf CONF] [--iou IOU] [--max-det MAX_DET] [--limit LIMIT] [--show]
@@ -355,6 +355,10 @@ python quantize_yolov8.py --model yolov8s.pt --data_dir datasets\coco128\images\
 **No detections are shown**
 - Use the default detection model, `yolov8s.onnx`, or lower the threshold with `--conf 0.10`.
 - The performance model, `yolov8s_qdq.onnx`, is optimized for the FPS loop and may not produce usable class-score output for post-processing.
+
+**Saved image output is rotated**
+- `detect_images.py` applies EXIF orientation before preprocessing, drawing boxes, and saving output images. This keeps phone/camera JPEGs in the same visible orientation as the source image.
+- If an image was physically saved sideways without EXIF orientation metadata, rotate it before running detection or save a corrected copy from an image viewer.
 
 **Camera dependency is missing**
 - Install the optional camera extra: `pip install -r requirements-camera.txt`.
