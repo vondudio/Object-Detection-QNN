@@ -76,6 +76,169 @@ If you are new to command line:
 
 If you only want to confirm the NPU is active, use `yolov8s_qdq.onnx`. If you want to see detected objects drawn on images or camera frames, use `yolov8s.onnx`.
 
+## 🧾 Command Reference
+
+This repo has two no-argument convenience commands and five Python CLIs with switches.
+
+### `run.bat`
+
+One-click Windows launcher. It has no command-line switches.
+
+```powershell
+.\run.bat
+```
+
+It checks Python, installs/verifies `requirements.txt`, and runs:
+
+```powershell
+python npu_realtime_inference.py --duration 30
+```
+
+### `download_assets.py`
+
+Downloads and extracts COCO128 sample/calibration images. It has no command-line switches.
+
+```powershell
+python download_assets.py
+```
+
+Output path:
+
+```text
+datasets\coco128
+```
+
+### `npu_realtime_inference.py`
+
+Runs the sustained QNN/NPU smoke and performance loop. This script always uses QNN with CPU fallback.
+
+```powershell
+python npu_realtime_inference.py [--model MODEL] [--data DATA] [--duration DURATION]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `-h`, `--help` | n/a | Show help text and exit. |
+| `--model MODEL` | `yolov8s_qdq.onnx` | ONNX model path. Use the QDQ model for the high-FPS NPU performance loop. |
+| `--data DATA` | `datasets\coco128\images\train2017` | Directory containing `.jpg` images for the round-robin inference loop. |
+| `--duration DURATION` | `30` | Run duration in seconds. |
+
+Example:
+
+```powershell
+python npu_realtime_inference.py --model yolov8s_qdq.onnx --data datasets\coco128\images\train2017 --duration 30
+```
+
+### `technical_benchmark.py`
+
+Runs a focused image throughput/latency benchmark.
+
+```powershell
+python technical_benchmark.py --model MODEL [--data_dir DATA_DIR] [--backend {cpu,qnn}]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `-h`, `--help` | n/a | Show help text and exit. |
+| `--model MODEL` | required | ONNX model path. Use `yolov8s_qdq.onnx` for QNN performance benchmarking. |
+| `--data_dir DATA_DIR` | `datasets\coco128\images\train2017` | Directory containing `.jpg` benchmark images. |
+| `--backend {cpu,qnn}` | `qnn` | Execution backend. Use `qnn` for Snapdragon NPU or `cpu` for comparison. |
+
+Example:
+
+```powershell
+python technical_benchmark.py --model yolov8s_qdq.onnx --data_dir datasets\coco128\images\train2017 --backend qnn
+```
+
+### `detect_images.py`
+
+Runs real object detection on one image or a directory and saves annotated images.
+
+```powershell
+python detect_images.py [--model MODEL] [--source SOURCE] [--output OUTPUT] [--backend {qnn,cpu}] [--conf CONF] [--iou IOU] [--max-det MAX_DET] [--limit LIMIT] [--show]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `-h`, `--help` | n/a | Show help text and exit. |
+| `--model MODEL` | `yolov8s.onnx` | ONNX model path. Use `yolov8s.onnx` for real labels/scores/boxes. |
+| `--source SOURCE` | `datasets\coco128\images\train2017` | Image file or directory of images. Supported extensions: `.jpg`, `.jpeg`, `.png`, `.bmp`, `.webp`. |
+| `--output OUTPUT` | `outputs\detections` | Directory where annotated images are saved. The directory is created if it does not exist. |
+| `--backend {qnn,cpu}` | `qnn` | Execution backend. Use `qnn` for Snapdragon NPU acceleration or `cpu` for debugging. |
+| `--conf CONF` | `0.25` | Detection confidence threshold. Lower values show more detections and more false positives. |
+| `--iou IOU` | `0.45` | Non-maximum suppression IoU threshold for removing overlapping boxes. |
+| `--max-det MAX_DET` | `100` | Maximum detections kept per image after filtering and NMS. |
+| `--limit LIMIT` | unlimited | Limit the number of images processed when `--source` is a directory. |
+| `--show` | off | Open annotated images with the default image viewer after saving. |
+
+Example:
+
+```powershell
+python detect_images.py --source datasets\coco128\images\train2017 --output outputs\detections --backend qnn --limit 5
+```
+
+### `detect_camera.py`
+
+Runs real object detection on frames from a Windows DirectShow camera. Requires the optional camera dependencies:
+
+```powershell
+pip install -r requirements-camera.txt
+```
+
+```powershell
+python detect_camera.py [--model MODEL] [--camera CAMERA] [--list-devices] [--output OUTPUT] [--backend {qnn,cpu}] [--conf CONF] [--iou IOU] [--max-det MAX_DET] [--duration DURATION] [--max-frames MAX_FRAMES] [--save-every SAVE_EVERY] [--width WIDTH] [--height HEIGHT] [--fps FPS] [--pixel-format PIXEL_FORMAT]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `-h`, `--help` | n/a | Show help text and exit. |
+| `--model MODEL` | `yolov8s.onnx` | ONNX model path. Use `yolov8s.onnx` for real labels/scores/boxes; `yolov8s_qdq.onnx` is primarily for the FPS performance loop. |
+| `--camera CAMERA` | `Integrated Camera` | DirectShow camera name. The script automatically prepends `video=` unless you already include it. |
+| `--list-devices` | off | Print DirectShow and Windows camera device names, then exit without running inference. |
+| `--output OUTPUT` | `outputs\camera` | Directory where annotated camera frames are saved. The directory is created if it does not exist. |
+| `--backend {qnn,cpu}` | `qnn` | Execution backend. Use `qnn` for Snapdragon NPU acceleration or `cpu` for debugging. |
+| `--conf CONF` | `0.25` | Detection confidence threshold. Lower values show more detections and more false positives. |
+| `--iou IOU` | `0.45` | Non-maximum suppression IoU threshold for removing overlapping boxes. |
+| `--max-det MAX_DET` | `100` | Maximum detections kept per frame after filtering and NMS. |
+| `--duration DURATION` | unlimited | Stop after this many seconds. Can be combined with `--max-frames`; whichever limit is reached first stops the run. |
+| `--max-frames MAX_FRAMES` | unlimited | Stop after processing this many frames. Useful for smoke tests. |
+| `--save-every SAVE_EVERY` | `15` | Save every Nth annotated frame. Use `0` to disable frame saving while still printing live stats. |
+| `--width WIDTH` | camera default | Requested DirectShow capture width. Use together with `--height`. |
+| `--height HEIGHT` | camera default | Requested DirectShow capture height. Use together with `--width`. |
+| `--fps FPS` | camera default | Requested DirectShow frame rate. |
+| `--pixel-format PIXEL_FORMAT` | camera default | Requested DirectShow pixel format, such as `nv12` or `yuyv422`. |
+
+Example:
+
+```powershell
+python detect_camera.py --camera "Surface Camera Front" --backend cpu --max-frames 1 --save-every 1 --output outputs\camera_test --width 640 --height 480 --fps 30 --pixel-format nv12
+```
+
+### `quantize_yolov8.py`
+
+Exports a YOLO `.pt` model to ONNX when needed, then creates an INT8 QDQ ONNX model for the QNN performance path. Install optional export/quantization dependencies before using this script:
+
+```powershell
+pip install -r requirements-quantize.txt
+```
+
+```powershell
+python quantize_yolov8.py [--model MODEL] [--data_dir DATA_DIR]
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `-h`, `--help` | n/a | Show help text and exit after optional dependencies are installed. |
+| `--model MODEL` | `yolov8s.pt` | YOLO model name/path or ONNX model path. If a `.pt` file is provided, Ultralytics exports it to ONNX first. If a `.onnx` file is provided, the script quantizes it directly. |
+| `--data_dir DATA_DIR` | `datasets\coco128\images\train2017` | Directory of calibration `.jpg` images used by ONNX Runtime static quantization. |
+
+Examples:
+
+```powershell
+python quantize_yolov8.py --model yolov8s.pt --data_dir datasets\coco128\images\train2017
+python quantize_yolov8.py --model yolov8s.onnx --data_dir datasets\coco128\images\train2017
+```
+
 ## 🖼️ Real Detection Output on Images
 
 Use `detect_images.py` when you want visible object detections instead of only FPS. It accepts a single image or a directory, prints detected objects to the console, and saves annotated images.
@@ -128,35 +291,6 @@ If your device name is different, pass the name shown by `--list-devices`, for e
 
 ```powershell
 python detect_camera.py --camera "Surface Camera Front" --duration 10
-```
-
-### Camera command-line options
-
-`detect_camera.py` accepts these switches:
-
-| Option | Default | Description |
-| :--- | :--- | :--- |
-| `-h`, `--help` | n/a | Show the camera demo help text and exit. |
-| `--model MODEL` | `yolov8s.onnx` | ONNX model path. Use `yolov8s.onnx` for real labels/scores/boxes; `yolov8s_qdq.onnx` is primarily for the FPS performance loop. |
-| `--camera CAMERA` | `Integrated Camera` | DirectShow camera name. The script automatically prepends `video=` unless you already include it. |
-| `--list-devices` | off | Print DirectShow and Windows camera device names, then exit without running inference. |
-| `--output OUTPUT` | `outputs\camera` | Directory where annotated camera frames are saved. The directory is created if it does not exist. |
-| `--backend {qnn,cpu}` | `qnn` | Execution backend. Use `qnn` for Snapdragon NPU acceleration or `cpu` for debugging. |
-| `--conf CONF` | `0.25` | Detection confidence threshold. Lower values show more detections and more false positives. |
-| `--iou IOU` | `0.45` | Non-maximum suppression IoU threshold for removing overlapping boxes. |
-| `--max-det MAX_DET` | `100` | Maximum detections kept per frame after filtering and NMS. |
-| `--duration DURATION` | unlimited | Stop after this many seconds. Can be combined with `--max-frames`; whichever limit is reached first stops the run. |
-| `--max-frames MAX_FRAMES` | unlimited | Stop after processing this many frames. Useful for smoke tests. |
-| `--save-every SAVE_EVERY` | `15` | Save every Nth annotated frame. Use `0` to disable frame saving while still printing live stats. |
-| `--width WIDTH` | camera default | Requested DirectShow capture width. Use together with `--height`. |
-| `--height HEIGHT` | camera default | Requested DirectShow capture height. Use together with `--width`. |
-| `--fps FPS` | camera default | Requested DirectShow frame rate. |
-| `--pixel-format PIXEL_FORMAT` | camera default | Requested DirectShow pixel format, such as `nv12` or `yuyv422`. |
-
-Example smoke test that saves exactly one annotated frame:
-
-```powershell
-python detect_camera.py --camera "Surface Camera Front" --backend cpu --max-frames 1 --save-every 1 --output outputs\camera_test --width 640 --height 480 --fps 30 --pixel-format nv12
 ```
 
 Camera validation status: PyAV installs on Windows ARM64 and `--list-devices` can report the Surface camera. On some devices, DirectShow may still return an I/O error when reading frames; if that happens, check camera privacy settings, close other camera apps, and try an explicit mode such as `--width 640 --height 480 --fps 30 --pixel-format nv12`.
