@@ -130,6 +130,35 @@ If your device name is different, pass the name shown by `--list-devices`, for e
 python detect_camera.py --camera "Surface Camera Front" --duration 10
 ```
 
+### Camera command-line options
+
+`detect_camera.py` accepts these switches:
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `-h`, `--help` | n/a | Show the camera demo help text and exit. |
+| `--model MODEL` | `yolov8s.onnx` | ONNX model path. Use `yolov8s.onnx` for real labels/scores/boxes; `yolov8s_qdq.onnx` is primarily for the FPS performance loop. |
+| `--camera CAMERA` | `Integrated Camera` | DirectShow camera name. The script automatically prepends `video=` unless you already include it. |
+| `--list-devices` | off | Print DirectShow and Windows camera device names, then exit without running inference. |
+| `--output OUTPUT` | `outputs\camera` | Directory where annotated camera frames are saved. The directory is created if it does not exist. |
+| `--backend {qnn,cpu}` | `qnn` | Execution backend. Use `qnn` for Snapdragon NPU acceleration or `cpu` for debugging. |
+| `--conf CONF` | `0.25` | Detection confidence threshold. Lower values show more detections and more false positives. |
+| `--iou IOU` | `0.45` | Non-maximum suppression IoU threshold for removing overlapping boxes. |
+| `--max-det MAX_DET` | `100` | Maximum detections kept per frame after filtering and NMS. |
+| `--duration DURATION` | unlimited | Stop after this many seconds. Can be combined with `--max-frames`; whichever limit is reached first stops the run. |
+| `--max-frames MAX_FRAMES` | unlimited | Stop after processing this many frames. Useful for smoke tests. |
+| `--save-every SAVE_EVERY` | `15` | Save every Nth annotated frame. Use `0` to disable frame saving while still printing live stats. |
+| `--width WIDTH` | camera default | Requested DirectShow capture width. Use together with `--height`. |
+| `--height HEIGHT` | camera default | Requested DirectShow capture height. Use together with `--width`. |
+| `--fps FPS` | camera default | Requested DirectShow frame rate. |
+| `--pixel-format PIXEL_FORMAT` | camera default | Requested DirectShow pixel format, such as `nv12` or `yuyv422`. |
+
+Example smoke test that saves exactly one annotated frame:
+
+```powershell
+python detect_camera.py --camera "Surface Camera Front" --backend cpu --max-frames 1 --save-every 1 --output outputs\camera_test --width 640 --height 480 --fps 30 --pixel-format nv12
+```
+
 Camera validation status: PyAV installs on Windows ARM64 and `--list-devices` can report the Surface camera. On some devices, DirectShow may still return an I/O error when reading frames; if that happens, check camera privacy settings, close other camera apps, and try an explicit mode such as `--width 640 --height 480 --fps 30 --pixel-format nv12`.
 
 ## 🛠️ How It Works
